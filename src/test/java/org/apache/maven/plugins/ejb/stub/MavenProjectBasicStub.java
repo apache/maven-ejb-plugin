@@ -26,7 +26,6 @@ import java.util.Properties;
 
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.DefaultArtifact;
-import org.apache.maven.artifact.repository.ArtifactRepository;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Profile;
 import org.apache.maven.project.MavenProject;
@@ -145,11 +144,8 @@ public class MavenProjectBasicStub extends MavenProject {
     private void initializeParentFields() {
         // the pom should be located in the isolated dummy root
         super.setFile(new File(getBasedir(), "pom.xml"));
-        super.setDependencyArtifacts(Collections.<Artifact>emptySet());
         super.setArtifacts(Collections.<Artifact>emptySet());
         super.setExtensionArtifacts(Collections.<Artifact>emptySet());
-        super.setRemoteArtifactRepositories(Collections.<ArtifactRepository>emptyList());
-        super.setPluginArtifactRepositories(Collections.<ArtifactRepository>emptyList());
         super.setCollectedProjects(Collections.<MavenProject>emptyList());
         super.setActiveProfiles(Collections.<Profile>emptyList());
         super.setOriginalModel(null);
