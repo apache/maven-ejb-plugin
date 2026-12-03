@@ -30,6 +30,6 @@ Attributes manifest = jar.getManifest().getMainAttributes()
 assert manifest.getValue( new Attributes.Name( "Created-By" ) ).startsWith( "Maven EJB Plugin" ) : "Created-By not equals Maven EJB Plugin"
 
 String classpath = manifest.getValue( Attributes.Name.CLASS_PATH )
-assert classpath != null && classpath.indexOf( "junit-3.8.2.jar" ) >= 0 : "Bad Class-Path " + classpath
+assert classpath != null && classpath.indexOf( "dep-lib-1.0.jar" ) >= 0 : "Bad Class-Path " + classpath
 
 jar.close()
