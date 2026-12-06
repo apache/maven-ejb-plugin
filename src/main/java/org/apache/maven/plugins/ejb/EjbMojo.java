@@ -41,6 +41,7 @@ import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.MavenProjectHelper;
+import org.apache.maven.shared.filtering.ChangeDetection;
 import org.apache.maven.shared.filtering.FilterWrapper;
 import org.apache.maven.shared.filtering.MavenFileFilter;
 import org.apache.maven.shared.filtering.MavenFilteringException;
@@ -462,7 +463,8 @@ public class EjbMojo extends AbstractMojo {
                 deploymentDescriptor,
                 true,
                 filterWrappers,
-                getEncoding(unfilteredDeploymentDescriptor));
+                getEncoding(unfilteredDeploymentDescriptor),
+                ChangeDetection.CONTENT);
         // Remove the temporary file
         Files.deleteIfExists(unfilteredDeploymentDescriptor.toPath());
     }
