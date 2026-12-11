@@ -22,6 +22,8 @@ import javax.inject.Inject;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -39,6 +41,7 @@ import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.MavenProjectHelper;
+import org.apache.maven.shared.filtering.ChangeDetection;
 import org.apache.maven.shared.filtering.FilterWrapper;
 import org.apache.maven.shared.filtering.MavenFileFilter;
 import org.apache.maven.shared.filtering.MavenFilteringException;
@@ -47,7 +50,6 @@ import org.codehaus.plexus.archiver.ArchiverException;
 import org.codehaus.plexus.archiver.jar.JarArchiver;
 import org.codehaus.plexus.archiver.jar.ManifestException;
 import org.codehaus.plexus.archiver.util.DefaultFileSet;
-import org.codehaus.plexus.util.FileUtils;
 
 /**
  * Build an EJB (and optional client) from the current project.
@@ -283,12 +285,15 @@ public class EjbMojo extends AbstractMojo {
     /**
      * Generates an EJB jar and optionally an ejb-client jar.
      */
+    @Override
     public void execute() throws MojoExecutionException {
 
         if (!sourceDirectory.exists()) {
-            getLog().warn("The created EJB jar will be empty cause the " + sourceDirectory.getPath()
-                    + " did not exist.");
-            sourceDirectory.mkdirs();
+            getLog().warn("The created EJB jar will be empty because the source directory " + sourceDirectory.getPath()
+                    + " does not exist.");
+            if (!sourceDirectory.mkdirs() && !sourceDirectory.isDirectory()) {
+                throw new MojoExecutionException("Could not create source directory " + sourceDirectory.getPath());
+            }
         }
 
         File jarFile = generateEjb();
@@ -450,15 +455,20 @@ public class EjbMojo extends AbstractMojo {
 
         // Create a temporary file that we can copy-and-filter
         File unfilteredDeploymentDescriptor = new File(sourceDirectory, ejbJar + ".unfiltered");
-        FileUtils.copyFile(deploymentDescriptor, unfilteredDeploymentDescriptor);
+        Files.copy(
+                deploymentDescriptor.toPath(),
+                unfilteredDeploymentDescriptor.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.COPY_ATTRIBUTES);
         mavenFileFilter.copyFile(
                 unfilteredDeploymentDescriptor,
                 deploymentDescriptor,
                 true,
                 filterWrappers,
-                getEncoding(unfilteredDeploymentDescriptor));
+                getEncoding(unfilteredDeploymentDescriptor),
+                ChangeDetection.CONTENT);
         // Remove the temporary file
-        FileUtils.forceDelete(unfilteredDeploymentDescriptor);
+        Files.deleteIfExists(unfilteredDeploymentDescriptor.toPath());
     }
 
     /**

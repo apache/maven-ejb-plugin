@@ -17,33 +17,20 @@
  * under the License.
  */
 
-import java.io.*;
-import java.util.*;
-import java.util.jar.*;
-import java.util.regex.*;
+import java.util.jar.*
 
-File jarFile = new File( basedir, "sub/target/sub-1.0.jar" );
-System.out.println( "Checking for existence of " + jarFile );
-if ( !jarFile.isFile() )
-{
-    throw new Exception( "Missing " + jarFile );
+File jarFile = new File(basedir, "target/maven-it-it0017-1.0.jar")
+System.out.println("Checking for existence of " + jarFile)
+assert jarFile.isFile()
+
+JarFile jar = new JarFile(jarFile)
+
+String[] includedEntries = ["META-INF/ejb-jar.xml", "org/apache/maven/it0017/Person.class",]
+for (String included : includedEntries) {
+    System.out.println("Checking for existence of " + included)
+    assert jar.getEntry(included) != null : "Missing " + included
 }
 
-JarFile jar = new JarFile( jarFile );
+jar.close()
 
-String[] includedEntries = {
-    "META-INF/ejb-jar.xml",
-    "org/apache/maven/Person.class",
-};
-for ( String included : includedEntries )
-{
-    System.out.println( "Checking for existence of " + included );
-    if ( jar.getEntry( included ) == null )
-    {
-        throw new Exception( "Missing " + included );
-    }
-}
-
-jar.close();
-
-return true;
+return true

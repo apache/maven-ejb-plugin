@@ -19,17 +19,17 @@
 package org.apache.maven.plugins.ejb.stub;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.Properties;
 
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.DefaultArtifact;
-import org.apache.maven.artifact.repository.ArtifactRepository;
 import org.apache.maven.model.Model;
 import org.apache.maven.model.Profile;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.testing.PlexusExtension;
-import org.codehaus.plexus.util.FileUtils;
 
 /**
  * Stub
@@ -63,7 +63,7 @@ public class MavenProjectBasicStub extends MavenProject {
         testRootDir = PlexusExtension.getBasedir() + "/target/test-classes/unit/test-dir/" + identifier;
 
         if (!new File(testRootDir).exists()) {
-            FileUtils.mkdir(testRootDir);
+            Files.createDirectories(Paths.get(testRootDir));
         }
 
         // this is ugly but needed to ensure that the copy constructor
@@ -71,18 +71,22 @@ public class MavenProjectBasicStub extends MavenProject {
         initializeParentFields();
     }
 
+    @Override
     public String getName() {
         return "Test Project " + identifier;
     }
 
+    @Override
     public void setDescription(String desc) {
         description = desc;
     }
 
+    @Override
     public Model getModel() {
         return model;
     }
 
+    @Override
     public String getDescription() {
         if (description == null) {
             return "this is a test project";
@@ -91,16 +95,19 @@ public class MavenProjectBasicStub extends MavenProject {
         }
     }
 
+    @Override
     public File getBasedir() {
         // create an isolated environment
         // see setupTestEnvironment for details
         return new File(testRootDir);
     }
 
+    @Override
     public Artifact getArtifact() {
         return artifact;
     }
 
+    @Override
     public String getGroupId() {
         String groupId = getModel().getGroupId();
         if ((groupId == null) && (getModel().getParent() != null)) {
@@ -109,14 +116,17 @@ public class MavenProjectBasicStub extends MavenProject {
         return groupId;
     }
 
+    @Override
     public String getArtifactId() {
         return getModel().getArtifactId();
     }
 
+    @Override
     public String getPackaging() {
         return "ejb";
     }
 
+    @Override
     public String getVersion() {
         return identifier;
     }
@@ -125,6 +135,7 @@ public class MavenProjectBasicStub extends MavenProject {
         properties.put(key, value);
     }
 
+    @Override
     public Properties getProperties() {
         return properties;
     }
@@ -133,11 +144,8 @@ public class MavenProjectBasicStub extends MavenProject {
     private void initializeParentFields() {
         // the pom should be located in the isolated dummy root
         super.setFile(new File(getBasedir(), "pom.xml"));
-        super.setDependencyArtifacts(Collections.<Artifact>emptySet());
         super.setArtifacts(Collections.<Artifact>emptySet());
         super.setExtensionArtifacts(Collections.<Artifact>emptySet());
-        super.setRemoteArtifactRepositories(Collections.<ArtifactRepository>emptyList());
-        super.setPluginArtifactRepositories(Collections.<ArtifactRepository>emptyList());
         super.setCollectedProjects(Collections.<MavenProject>emptyList());
         super.setActiveProfiles(Collections.<Profile>emptyList());
         super.setOriginalModel(null);
