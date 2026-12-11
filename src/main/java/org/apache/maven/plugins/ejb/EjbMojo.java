@@ -24,6 +24,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -364,15 +365,21 @@ public class EjbMojo extends AbstractMojo {
         checkEJBVersionCompliance(deploymentDescriptor);
 
         try {
-            List<String> defaultExcludes = Arrays.asList(ejbJar, "**/package.html");
+            List<String> defaultExcludes = Arrays.asList("**/package.html");
 
             IncludesExcludes ie =
                     new IncludesExcludes(Collections.emptyList(), excludes, DEFAULT_INCLUDES_LIST, defaultExcludes);
 
+            List<String> archiveExcludes = new ArrayList<>(Arrays.asList(ie.resultingExcludes()));
+            archiveExcludes.add(ejbJar);
+            if (deploymentDescriptor.isFile()) {
+                archiveExcludes.add(DEFAULT_EJBJAR);
+            }
+
             archiver.getArchiver()
                     .addFileSet(DefaultFileSet.fileSet(sourceDirectory)
                             .prefixed("")
-                            .includeExclude(ie.resultingIncludes(), ie.resultingExcludes()));
+                            .includeExclude(ie.resultingIncludes(), archiveExcludes.toArray(new String[0])));
 
             // FIXME: We should be able to filter more than just the deployment descriptor?
             if (deploymentDescriptor.exists()) {
@@ -380,7 +387,7 @@ public class EjbMojo extends AbstractMojo {
                 if (filterDeploymentDescriptor) {
                     filterDeploymentDescriptor(deploymentDescriptor);
                 }
-                archiver.getArchiver().addFile(deploymentDescriptor, ejbJar);
+                archiver.getArchiver().addFile(deploymentDescriptor, DEFAULT_EJBJAR);
             }
 
             // create archive
