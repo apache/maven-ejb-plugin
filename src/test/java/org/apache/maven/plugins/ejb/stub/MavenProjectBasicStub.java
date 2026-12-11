@@ -141,9 +141,6 @@ public class MavenProjectBasicStub extends MavenProject {
     private void initializeParentFields() {
         // the pom should be located in the isolated dummy root
         super.setFile(new File(getBasedir(), "pom.xml"));
-        super.setArtifacts(Collections.emptySet());
-        super.setCollectedProjects(Collections.emptyList());
-        super.setActiveProfiles(Collections.emptyList());
         super.setOriginalModel(null);
         super.setExecutionProject(this);
         super.setArtifact(artifact);
