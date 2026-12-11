@@ -36,6 +36,7 @@ import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static org.apache.maven.api.plugin.testing.MojoExtension.getBasedir;
 import static org.apache.maven.api.plugin.testing.MojoExtension.setVariableValueToObject;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -560,15 +561,6 @@ class EjbMojoTest {
     @Test
     void testEjb4VersionValidation() throws Exception {
         EjbMojo.validateEjbVersion("4.0");
-    }
-
-    protected EjbMojo lookupMojo() throws Exception {
-        File pomFile = new File(getBasedir(), DEFAULT_POM_PATH);
-        EjbMojo mojo = lookupMojo("ejb", pomFile);
-
-        assertNotNull(mojo);
-
-        return mojo;
     }
 
     @Test
