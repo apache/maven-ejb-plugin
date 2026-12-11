@@ -582,6 +582,19 @@ class EjbMojoTest {
         return new MavenProjectResourcesStub(testName);
     }
 
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testRejectsCollidingArchivePathsBeforeWriting(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("colliding-archives");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "classifier", EjbMojo.DEFAULT_CLIENT_CLASSIFIER);
+        setVariableValueToObject(mojo, "generateClient", true);
+
+        assertThrows(MojoExecutionException.class, mojo::execute);
+        assertFalse(new File(project.getBuild().getDirectory(), DEFAULT_JAR_NAME + "-client.jar").exists());
+    }
+
     protected void setupDefaultProject(final MavenProjectResourcesStub project) throws Exception {
         // put this on the target dir
         project.addFile("META-INF/ejb-jar.xml", MavenProjectResourcesStub.OUTPUT_FILE);
