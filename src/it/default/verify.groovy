@@ -17,43 +17,20 @@
  * under the License.
  */
 
-import java.io.*;
-import java.util.*;
-import java.util.jar.*;
-import java.util.regex.*;
+import java.util.jar.*
 
-try
-{
-    File jarFile = new File( basedir, "target/maven-it-it0017-1.0.jar" );
-    System.out.println( "Checking for existence of " + jarFile );
-    if ( !jarFile.isFile() )
-    {
-        System.out.println( "FAILURE!" );
-        return false;
-    }
+File jarFile = new File(basedir, "target/maven-it-it0017-1.0.jar")
+System.out.println("Checking for existence of " + jarFile)
+assert jarFile.isFile()
 
-    JarFile jar = new JarFile( jarFile );
+JarFile jar = new JarFile(jarFile)
 
-    String[] includedEntries = [
-        "META-INF/ejb-jar.xml",
-        "org/apache/maven/it0017/Person.class",
-    ];
-    for ( String included : includedEntries )
-    {
-        System.out.println( "Checking for existence of " + included );
-        if ( jar.getEntry( included ) == null )
-        {
-            System.out.println( "FAILURE!" );
-            return false;
-        }
-    }
-
-    jar.close();
-}
-catch( Throwable t )
-{
-    t.printStackTrace();
-    return false;
+String[] includedEntries = ["META-INF/ejb-jar.xml", "org/apache/maven/it0017/Person.class",]
+for (String included : includedEntries) {
+    System.out.println("Checking for existence of " + included)
+    assert jar.getEntry(included) != null : "Missing " + included
 }
 
-return true;
+jar.close()
+
+return true

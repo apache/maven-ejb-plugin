@@ -41,6 +41,7 @@ import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.MavenProjectHelper;
+import org.apache.maven.shared.filtering.ChangeDetection;
 import org.apache.maven.shared.filtering.FilterWrapper;
 import org.apache.maven.shared.filtering.MavenFileFilter;
 import org.apache.maven.shared.filtering.MavenFilteringException;
@@ -288,9 +289,11 @@ public class EjbMojo extends AbstractMojo {
     public void execute() throws MojoExecutionException {
 
         if (!sourceDirectory.exists()) {
-            getLog().warn("The created EJB jar will be empty cause the " + sourceDirectory.getPath()
-                    + " did not exist.");
-            sourceDirectory.mkdirs();
+            getLog().warn("The created EJB jar will be empty because the source directory " + sourceDirectory.getPath()
+                    + " does not exist.");
+            if (!sourceDirectory.mkdirs() && !sourceDirectory.isDirectory()) {
+                throw new MojoExecutionException("Could not create source directory " + sourceDirectory.getPath());
+            }
         }
 
         File jarFile = generateEjb();
@@ -462,7 +465,8 @@ public class EjbMojo extends AbstractMojo {
                 deploymentDescriptor,
                 true,
                 filterWrappers,
-                getEncoding(unfilteredDeploymentDescriptor));
+                getEncoding(unfilteredDeploymentDescriptor),
+                ChangeDetection.CONTENT);
         // Remove the temporary file
         Files.deleteIfExists(unfilteredDeploymentDescriptor.toPath());
     }
