@@ -296,6 +296,11 @@ public class EjbMojo extends AbstractMojo {
             }
         }
 
+        if (!hasClassifier() && projectHasAlreadySetAnArtifact()) {
+            throw new MojoExecutionException("You have to use a classifier "
+                    + "to attach supplemental artifacts to the project instead of replacing them.");
+        }
+
         File jarFile = generateEjb();
 
         if (hasClassifier()) {
@@ -309,11 +314,6 @@ public class EjbMojo extends AbstractMojo {
             // the same file twice...
             projectHelper.attachArtifact(project, EJB_TYPE, getClassifier(), jarFile);
         } else {
-            if (projectHasAlreadySetAnArtifact()) {
-                throw new MojoExecutionException("You have to use a classifier "
-                        + "to attach supplemental artifacts to the project instead of replacing them.");
-            }
-
             project.getArtifact().setFile(jarFile);
         }
 

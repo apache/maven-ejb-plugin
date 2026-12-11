@@ -582,6 +582,20 @@ class EjbMojoTest {
         return new MavenProjectResourcesStub(testName);
     }
 
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testExistingArtifactOverwritten(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-existing-artifact");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        File artifact = new File(project.getBuild().getDirectory(), "testJar.jar");
+        byte[] original = {1, 2, 3};
+        Files.write(artifact.toPath(), original);
+        project.getArtifact().setFile(artifact);
+        assertThrows(MojoExecutionException.class, mojo::execute);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(original, Files.readAllBytes(artifact.toPath()));
+    }
+
     protected void setupDefaultProject(final MavenProjectResourcesStub project) throws Exception {
         // put this on the target dir
         project.addFile("META-INF/ejb-jar.xml", MavenProjectResourcesStub.OUTPUT_FILE);
