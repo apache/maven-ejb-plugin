@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.apache.maven.api.plugin.testing.MojoExtension.setVariableValueToObject;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -593,7 +594,7 @@ class EjbMojoTest {
         Files.write(artifact.toPath(), original);
         project.getArtifact().setFile(artifact);
         assertThrows(MojoExecutionException.class, mojo::execute);
-        org.junit.jupiter.api.Assertions.assertArrayEquals(original, Files.readAllBytes(artifact.toPath()));
+        assertArrayEquals(original, Files.readAllBytes(artifact.toPath()));
     }
 
     protected void setupDefaultProject(final MavenProjectResourcesStub project) throws Exception {
