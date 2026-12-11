@@ -582,6 +582,20 @@ class EjbMojoTest {
         return new MavenProjectResourcesStub(testName);
     }
 
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testClientDescriptor(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-client-descriptor");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+        mojo.execute();
+        try (JarFile jar = new JarFile(new File(project.getBuild().getDirectory(), "testJar-client.jar"))) {
+            org.junit.jupiter.api.Assertions.assertNull(
+                    jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR), "Client includes deployment descriptor");
+        }
+    }
+
     protected void setupDefaultProject(final MavenProjectResourcesStub project) throws Exception {
         // put this on the target dir
         project.addFile("META-INF/ejb-jar.xml", MavenProjectResourcesStub.OUTPUT_FILE);
