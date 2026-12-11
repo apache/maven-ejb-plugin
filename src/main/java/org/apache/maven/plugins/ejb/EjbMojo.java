@@ -399,7 +399,7 @@ public class EjbMojo extends AbstractMojo {
                 try {
                     Files.deleteIfExists(filteredDescriptor);
                 } catch (IOException e) {
-                    getLog().warn("Could not remove the temporary deployment descriptor " + filteredDescriptor, e);
+                    getLog().debug("Could not remove the temporary deployment descriptor " + filteredDescriptor, e);
                 }
             }
         }
