@@ -21,7 +21,6 @@ package org.apache.maven.plugins.ejb.stub;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.Collections;
 import java.util.Properties;
 
 import org.apache.maven.artifact.Artifact;
