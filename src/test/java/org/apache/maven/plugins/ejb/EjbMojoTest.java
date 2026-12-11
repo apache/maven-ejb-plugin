@@ -40,6 +40,7 @@ import static org.apache.maven.api.plugin.testing.MojoExtension.setVariableValue
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -580,6 +581,19 @@ class EjbMojoTest {
         // this will automatically create the isolated
         // test environment
         return new MavenProjectResourcesStub(testName);
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testClientDescriptor(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-client-descriptor");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+        mojo.execute();
+        try (JarFile jar = new JarFile(new File(project.getBuild().getDirectory(), "testJar-client.jar"))) {
+            assertNull(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR), "Client includes deployment descriptor");
+        }
     }
 
     protected void setupDefaultProject(final MavenProjectResourcesStub project) throws Exception {
