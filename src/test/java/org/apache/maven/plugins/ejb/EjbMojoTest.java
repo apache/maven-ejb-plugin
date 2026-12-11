@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.jar.JarFile;
@@ -589,7 +590,7 @@ class EjbMojoTest {
         MavenProjectResourcesStub project = createTestProject("review-filter");
         lookupMojoWithDefaultSettings(mojo, project);
         setupDefaultProject(project);
-        Path descriptor = java.nio.file.Paths.get(project.getBuild().getOutputDirectory(), "META-INF/ejb-jar.xml");
+        Path descriptor = Paths.get(project.getBuild().getOutputDirectory(), "META-INF/ejb-jar.xml");
         String original = "<ejb-jar><description>@reviewValue@</description></ejb-jar>";
         Files.write(descriptor, original.getBytes(StandardCharsets.UTF_8));
         project.getProperties().setProperty("reviewValue", "first");
