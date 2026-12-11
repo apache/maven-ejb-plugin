@@ -24,7 +24,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -365,21 +364,25 @@ public class EjbMojo extends AbstractMojo {
         checkEJBVersionCompliance(deploymentDescriptor);
 
         try {
-            List<String> defaultExcludes = Arrays.asList("**/package.html");
+            List<String> defaultExcludes = Collections.singletonList("**/package.html");
 
             IncludesExcludes ie =
                     new IncludesExcludes(Collections.emptyList(), excludes, DEFAULT_INCLUDES_LIST, defaultExcludes);
 
-            List<String> archiveExcludes = new ArrayList<>(Arrays.asList(ie.resultingExcludes()));
-            archiveExcludes.add(ejbJar);
-            if (deploymentDescriptor.isFile()) {
-                archiveExcludes.add(DEFAULT_EJBJAR);
+            String[] configuredExcludes = ie.resultingExcludes();
+            boolean replacesDefaultDescriptor = deploymentDescriptor.isFile() && !DEFAULT_EJBJAR.equals(ejbJar);
+            int firstExtraExclude = configuredExcludes.length;
+            String[] archiveExcludes =
+                    Arrays.copyOf(configuredExcludes, firstExtraExclude + (replacesDefaultDescriptor ? 2 : 1));
+            archiveExcludes[firstExtraExclude] = ejbJar;
+            if (replacesDefaultDescriptor) {
+                archiveExcludes[firstExtraExclude + 1] = DEFAULT_EJBJAR;
             }
 
             archiver.getArchiver()
                     .addFileSet(DefaultFileSet.fileSet(sourceDirectory)
                             .prefixed("")
-                            .includeExclude(ie.resultingIncludes(), archiveExcludes.toArray(new String[0])));
+                            .includeExclude(ie.resultingIncludes(), archiveExcludes));
 
             // FIXME: We should be able to filter more than just the deployment descriptor?
             if (deploymentDescriptor.exists()) {
