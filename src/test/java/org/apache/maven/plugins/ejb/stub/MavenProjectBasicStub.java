@@ -21,13 +21,11 @@ package org.apache.maven.plugins.ejb.stub;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.Collections;
 import java.util.Properties;
 
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.artifact.DefaultArtifact;
 import org.apache.maven.model.Model;
-import org.apache.maven.model.Profile;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.testing.PlexusExtension;
 
@@ -44,8 +42,6 @@ public class MavenProjectBasicStub extends MavenProject {
     protected String description;
 
     protected ModelStub model;
-
-    protected File file;
 
     protected DefaultArtifact artifact;
 
@@ -144,10 +140,6 @@ public class MavenProjectBasicStub extends MavenProject {
     private void initializeParentFields() {
         // the pom should be located in the isolated dummy root
         super.setFile(new File(getBasedir(), "pom.xml"));
-        super.setArtifacts(Collections.<Artifact>emptySet());
-        super.setExtensionArtifacts(Collections.<Artifact>emptySet());
-        super.setCollectedProjects(Collections.<MavenProject>emptyList());
-        super.setActiveProfiles(Collections.<Profile>emptyList());
         super.setOriginalModel(null);
         super.setExecutionProject(this);
         super.setArtifact(artifact);
