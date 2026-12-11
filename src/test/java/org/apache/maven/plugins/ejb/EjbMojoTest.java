@@ -20,6 +20,7 @@ package org.apache.maven.plugins.ejb;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedList;
@@ -590,11 +591,11 @@ class EjbMojoTest {
         setupDefaultProject(project);
         Path descriptor = java.nio.file.Paths.get(project.getBuild().getOutputDirectory(), "META-INF/ejb-jar.xml");
         String original = "<ejb-jar><description>@reviewValue@</description></ejb-jar>";
-        Files.write(descriptor, original.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Files.write(descriptor, original.getBytes(StandardCharsets.UTF_8));
         project.getProperties().setProperty("reviewValue", "first");
         setVariableValueToObject(mojo, "filterDeploymentDescriptor", true);
         mojo.execute();
-        assertEquals(original, new String(Files.readAllBytes(descriptor), java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals(original, new String(Files.readAllBytes(descriptor), StandardCharsets.UTF_8));
     }
 
     protected void setupDefaultProject(final MavenProjectResourcesStub project) throws Exception {
