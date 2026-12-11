@@ -70,8 +70,8 @@ public class EjbMojo extends AbstractMojo {
     private static final String EJB_CLIENT_TYPE = "ejb-client";
 
     // @formatter:off
-    private static final List<String> DEFAULT_CLIENT_EXCLUDES_LIST = Collections.unmodifiableList(
-            Arrays.asList("**/*Bean.class", "**/*CMP.class", "**/*Session.class", "**/package.html"));
+    private static final List<String> DEFAULT_CLIENT_EXCLUDES_LIST = Collections.unmodifiableList(Arrays.asList(
+            "**/*Bean.class", "**/*CMP.class", "**/*Session.class", "**/package.html", "META-INF/ejb-jar.xml"));
     // @formatter:on
 
     /**
@@ -141,7 +141,8 @@ public class EjbMojo extends AbstractMojo {
      *
      * <br/>
      * Attribute is used only if client jar is generated. <br/>
-     * Default exclusions: **&#47;*Bean.class, **&#47;*CMP.class, **&#47;*Session.class, **&#47;package.html
+     * Default exclusions: **&#47;*Bean.class, **&#47;*CMP.class, **&#47;*Session.class, **&#47;package.html,
+     * META-INF&#47;ejb-jar.xml
      */
     @Parameter
     private List<String> clientExcludes;
