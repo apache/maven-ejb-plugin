@@ -597,7 +597,7 @@ class EjbMojoTest {
         assertThrows(MojoExecutionException.class, mojo::execute);
         assertArrayEquals(original, Files.readAllBytes(artifact.toPath()));
     }
-  
+
     void testClientDescriptor(EjbMojo mojo) throws Exception {
         MavenProjectResourcesStub project = createTestProject("review-client-descriptor");
         lookupMojoWithDefaultSettings(mojo, project);
