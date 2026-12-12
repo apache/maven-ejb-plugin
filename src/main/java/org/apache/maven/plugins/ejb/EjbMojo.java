@@ -289,6 +289,14 @@ public class EjbMojo extends AbstractMojo {
     @Override
     public void execute() throws MojoExecutionException {
 
+        File jarFile = EjbHelper.getJarFile(outputDirectory, jarName, getClassifier());
+        File clientJarFile =
+                generateClient ? EjbHelper.getJarFile(outputDirectory, jarName, getClientClassifier()) : null;
+        if (jarFile.equals(clientJarFile)) {
+            throw new MojoExecutionException("The EJB and client JARs use the same output file: " + jarFile
+                    + ". Configure distinct classifiers.");
+        }
+
         if (!sourceDirectory.exists()) {
             getLog().warn("The created EJB jar will be empty because the source directory " + sourceDirectory.getPath()
                     + " does not exist.");
@@ -302,7 +310,7 @@ public class EjbMojo extends AbstractMojo {
                     + "to attach supplemental artifacts to the project instead of replacing them.");
         }
 
-        File jarFile = generateEjb();
+        generateEjb(jarFile);
 
         if (hasClassifier()) {
             if (!isClassifierValid()) {
@@ -319,7 +327,7 @@ public class EjbMojo extends AbstractMojo {
         }
 
         if (generateClient) {
-            File clientJarFile = generateEjbClient();
+            generateEjbClient(clientJarFile);
             if (hasClientClassifier()) {
                 if (!isClientClassifierValid()) {
                     String message = "The given client classifier '" + getClientClassifier() + "' is not valid.";
@@ -344,9 +352,7 @@ public class EjbMojo extends AbstractMojo {
         }
     }
 
-    private File generateEjb() throws MojoExecutionException {
-        File jarFile = EjbHelper.getJarFile(outputDirectory, jarName, getClassifier());
-
+    private void generateEjb(File jarFile) throws MojoExecutionException {
         getLog().info("Building EJB " + jarName + " with EJB version " + ejbVersion);
 
         MavenArchiver archiver = new MavenArchiver();
@@ -392,13 +398,9 @@ public class EjbMojo extends AbstractMojo {
             throw new MojoExecutionException(
                     "There was a problem filtering the deployment descriptor: " + e.getMessage(), e);
         }
-
-        return jarFile;
     }
 
-    private File generateEjbClient() throws MojoExecutionException {
-        File clientJarFile = EjbHelper.getJarFile(outputDirectory, jarName, getClientClassifier());
-
+    private void generateEjbClient(File clientJarFile) throws MojoExecutionException {
         getLog().info("Building EJB client " + clientJarFile.getPath());
 
         MavenArchiver clientArchiver = new MavenArchiver();
@@ -428,8 +430,6 @@ public class EjbMojo extends AbstractMojo {
             throw new MojoExecutionException(
                     "There was a problem creating the EJB client archive: " + e.getMessage(), e);
         }
-
-        return clientJarFile;
     }
 
     static void validateEjbVersion(String ejbVersion) throws MojoExecutionException {
