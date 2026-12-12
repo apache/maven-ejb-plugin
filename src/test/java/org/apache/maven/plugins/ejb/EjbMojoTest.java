@@ -155,6 +155,19 @@ class EjbMojoTest {
         assertJarCreation(project, true, true, "classified");
     }
 
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testRejectsCollidingArchivePathsBeforeWriting(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("colliding-archives");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "classifier", EjbMojo.DEFAULT_CLIENT_CLASSIFIER);
+        setVariableValueToObject(mojo, "generateClient", true);
+
+        assertThrows(MojoExecutionException.class, mojo::execute);
+        assertFalse(new File(project.getBuild().getDirectory(), DEFAULT_JAR_NAME + "-client.jar").exists());
+    }
+
     /**
      * Default ejb jar inclusion and exclusion test.
      *
@@ -581,19 +594,6 @@ class EjbMojoTest {
         // this will automatically create the isolated
         // test environment
         return new MavenProjectResourcesStub(testName);
-    }
-
-    @Test
-    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
-    void testRejectsCollidingArchivePathsBeforeWriting(EjbMojo mojo) throws Exception {
-        MavenProjectResourcesStub project = createTestProject("colliding-archives");
-        lookupMojoWithDefaultSettings(mojo, project);
-        setupDefaultProject(project);
-        setVariableValueToObject(mojo, "classifier", EjbMojo.DEFAULT_CLIENT_CLASSIFIER);
-        setVariableValueToObject(mojo, "generateClient", true);
-
-        assertThrows(MojoExecutionException.class, mojo::execute);
-        assertFalse(new File(project.getBuild().getDirectory(), DEFAULT_JAR_NAME + "-client.jar").exists());
     }
 
     void testClientDescriptor(EjbMojo mojo) throws Exception {
