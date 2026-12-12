@@ -18,14 +18,17 @@
  */
 package org.apache.maven.plugins.ejb;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 import org.apache.maven.api.plugin.testing.Basedir;
@@ -502,6 +505,63 @@ class EjbMojoTest {
                 MojoExecutionException.class,
                 mojo::execute,
                 "Exception should be thrown: No deployment descriptor present.");
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testDescriptorPath(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-path");
+        lookupMojoWithDefaultSettings(mojo, project);
+        project.addFile("alternate/custom.xml", MavenProjectResourcesStub.OUTPUT_FILE);
+        project.addFile("pom.xml", MavenProjectResourcesStub.ROOT_FILE);
+        project.setupBuildEnvironment();
+        setVariableValueToObject(mojo, "ejbJar", "alternate/custom.xml");
+        setVariableValueToObject(mojo, "ejbVersion", "2.1");
+        mojo.execute();
+        try (JarFile jar = new JarFile(project.getArtifact().getFile())) {
+            assertNotNull(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR));
+        }
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testFilteredCustomDescriptorReplacesDefaultDescriptor(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("filtered-custom-descriptor");
+        lookupMojoWithDefaultSettings(mojo, project);
+        String customPath = "alternate/custom.xml";
+        project.addFile(customPath, MavenProjectResourcesStub.OUTPUT_FILE);
+        setupDefaultProject(project);
+
+        Path source = Paths.get(project.getBuild().getOutputDirectory());
+        String template = "<ejb-jar><description>@descriptorDescription@</description></ejb-jar>";
+        String fallback = "<ejb-jar><description>fallback</description></ejb-jar>";
+        Files.write(source.resolve(customPath), template.getBytes(StandardCharsets.UTF_8));
+        Files.write(source.resolve(EjbMojo.DEFAULT_EJBJAR), fallback.getBytes(StandardCharsets.UTF_8));
+        project.getProperties().setProperty("descriptorDescription", "filtered");
+        setVariableValueToObject(mojo, "ejbJar", customPath);
+        setVariableValueToObject(mojo, "ejbVersion", "2.1");
+        setVariableValueToObject(mojo, "filterDeploymentDescriptor", true);
+
+        mojo.execute();
+
+        try (JarFile jar = new JarFile(project.getArtifact().getFile())) {
+            JarEntry descriptor = jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR);
+            assertNotNull(descriptor);
+            assertNull(jar.getJarEntry(customPath));
+            assertEquals(
+                    1L,
+                    jar.stream()
+                            .filter(entry -> EjbMojo.DEFAULT_EJBJAR.equals(entry.getName()))
+                            .count());
+            try (BufferedReader reader =
+                    new BufferedReader(new InputStreamReader(jar.getInputStream(descriptor), StandardCharsets.UTF_8))) {
+                assertEquals("<ejb-jar><description>filtered</description></ejb-jar>", reader.readLine());
+            }
+        }
+        assertEquals(template, new String(Files.readAllBytes(source.resolve(customPath)), StandardCharsets.UTF_8));
+        assertEquals(
+                fallback,
+                new String(Files.readAllBytes(source.resolve(EjbMojo.DEFAULT_EJBJAR)), StandardCharsets.UTF_8));
     }
 
     /**

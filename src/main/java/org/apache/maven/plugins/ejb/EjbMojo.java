@@ -117,7 +117,8 @@ public class EjbMojo extends AbstractMojo {
     private String clientClassifier;
 
     /**
-     * You can define the location of <code>ejb-jar.xml</code> file.
+     * Path to the source deployment descriptor, relative to the source directory. The EJB archive stores it at
+     * <code>META-INF/ejb-jar.xml</code>.
      */
     @Parameter(defaultValue = DEFAULT_EJBJAR)
     private String ejbJar;
@@ -372,15 +373,25 @@ public class EjbMojo extends AbstractMojo {
 
         Path filteredDescriptor = null;
         try {
-            List<String> defaultExcludes = Arrays.asList(ejbJar, "**/package.html");
+            List<String> defaultExcludes = Collections.singletonList("**/package.html");
 
             IncludesExcludes ie =
                     new IncludesExcludes(Collections.emptyList(), excludes, DEFAULT_INCLUDES_LIST, defaultExcludes);
 
+            String[] configuredExcludes = ie.resultingExcludes();
+            boolean replacesDefaultDescriptor = deploymentDescriptor.isFile() && !DEFAULT_EJBJAR.equals(ejbJar);
+            int firstExtraExclude = configuredExcludes.length;
+            String[] archiveExcludes =
+                    Arrays.copyOf(configuredExcludes, firstExtraExclude + (replacesDefaultDescriptor ? 2 : 1));
+            archiveExcludes[firstExtraExclude] = ejbJar;
+            if (replacesDefaultDescriptor) {
+                archiveExcludes[firstExtraExclude + 1] = DEFAULT_EJBJAR;
+            }
+
             archiver.getArchiver()
                     .addFileSet(DefaultFileSet.fileSet(sourceDirectory)
                             .prefixed("")
-                            .includeExclude(ie.resultingIncludes(), ie.resultingExcludes()));
+                            .includeExclude(ie.resultingIncludes(), archiveExcludes));
 
             // FIXME: We should be able to filter more than just the deployment descriptor?
             if (deploymentDescriptor.exists()) {
@@ -391,7 +402,7 @@ public class EjbMojo extends AbstractMojo {
                     archiveDescriptor = filteredDescriptor.toFile();
                     filterDeploymentDescriptor(deploymentDescriptor, archiveDescriptor);
                 }
-                archiver.getArchiver().addFile(archiveDescriptor, ejbJar);
+                archiver.getArchiver().addFile(archiveDescriptor, DEFAULT_EJBJAR);
             }
 
             // create archive
