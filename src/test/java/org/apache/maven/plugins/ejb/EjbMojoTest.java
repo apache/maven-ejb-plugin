@@ -488,6 +488,33 @@ class EjbMojoTest {
                 "Exception should be thrown: No deployment descriptor present.");
     }
 
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testDescriptorPath(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-path");
+        lookupMojoWithDefaultSettings(mojo, project);
+        project.addFile("alternate/custom.xml", MavenProjectResourcesStub.OUTPUT_FILE);
+        project.addFile("pom.xml", MavenProjectResourcesStub.ROOT_FILE);
+        project.setupBuildEnvironment();
+        setVariableValueToObject(mojo, "ejbJar", "alternate/custom.xml");
+        setVariableValueToObject(mojo, "ejbVersion", "2.1");
+        mojo.execute();
+        try (JarFile jar = new JarFile(project.getArtifact().getFile())) {
+            assertNotNull(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR));
+        }
+    }
+
+    void testClientDescriptor(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-client-descriptor");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+        mojo.execute();
+        try (JarFile jar = new JarFile(new File(project.getBuild().getDirectory(), "testJar-client.jar"))) {
+            assertNull(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR), "Client includes deployment descriptor");
+        }
+    }
+
     /**
      * Tests if the jar is created under EJB version 3.0 with deployment descriptor present.
      *
@@ -581,33 +608,6 @@ class EjbMojoTest {
         // this will automatically create the isolated
         // test environment
         return new MavenProjectResourcesStub(testName);
-    }
-
-    @Test
-    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
-    void testDescriptorPath(EjbMojo mojo) throws Exception {
-        MavenProjectResourcesStub project = createTestProject("review-path");
-        lookupMojoWithDefaultSettings(mojo, project);
-        project.addFile("alternate/custom.xml", MavenProjectResourcesStub.OUTPUT_FILE);
-        project.addFile("pom.xml", MavenProjectResourcesStub.ROOT_FILE);
-        project.setupBuildEnvironment();
-        setVariableValueToObject(mojo, "ejbJar", "alternate/custom.xml");
-        setVariableValueToObject(mojo, "ejbVersion", "2.1");
-        mojo.execute();
-        try (JarFile jar = new JarFile(project.getArtifact().getFile())) {
-            assertNotNull(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR));
-        }
-    }
-  
-    void testClientDescriptor(EjbMojo mojo) throws Exception {
-        MavenProjectResourcesStub project = createTestProject("review-client-descriptor");
-        lookupMojoWithDefaultSettings(mojo, project);
-        setupDefaultProject(project);
-        setVariableValueToObject(mojo, "generateClient", true);
-        mojo.execute();
-        try (JarFile jar = new JarFile(new File(project.getBuild().getDirectory(), "testJar-client.jar"))) {
-            assertNull(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR), "Client includes deployment descriptor");
-        }
     }
 
     protected void setupDefaultProject(final MavenProjectResourcesStub project) throws Exception {
