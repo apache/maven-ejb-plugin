@@ -23,7 +23,7 @@ import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -117,7 +117,8 @@ public class EjbMojo extends AbstractMojo {
     private String clientClassifier;
 
     /**
-     * You can define the location of <code>ejb-jar.xml</code> file.
+     * Path to the source deployment descriptor, relative to the source directory. The EJB archive stores it at
+     * <code>META-INF/ejb-jar.xml</code>.
      */
     @Parameter(defaultValue = DEFAULT_EJBJAR)
     private String ejbJar;
@@ -289,6 +290,14 @@ public class EjbMojo extends AbstractMojo {
     @Override
     public void execute() throws MojoExecutionException {
 
+        File jarFile = EjbHelper.getJarFile(outputDirectory, jarName, getClassifier());
+        File clientJarFile =
+                generateClient ? EjbHelper.getJarFile(outputDirectory, jarName, getClientClassifier()) : null;
+        if (jarFile.equals(clientJarFile)) {
+            throw new MojoExecutionException("The EJB and client JARs use the same output file: " + jarFile
+                    + ". Configure distinct classifiers.");
+        }
+
         if (!sourceDirectory.exists()) {
             getLog().warn("The created EJB jar will be empty because the source directory " + sourceDirectory.getPath()
                     + " does not exist.");
@@ -302,7 +311,7 @@ public class EjbMojo extends AbstractMojo {
                     + "to attach supplemental artifacts to the project instead of replacing them.");
         }
 
-        File jarFile = generateEjb();
+        generateEjb(jarFile);
 
         if (hasClassifier()) {
             if (!isClassifierValid()) {
@@ -319,7 +328,7 @@ public class EjbMojo extends AbstractMojo {
         }
 
         if (generateClient) {
-            File clientJarFile = generateEjbClient();
+            generateEjbClient(clientJarFile);
             if (hasClientClassifier()) {
                 if (!isClientClassifierValid()) {
                     String message = "The given client classifier '" + getClientClassifier() + "' is not valid.";
@@ -344,9 +353,7 @@ public class EjbMojo extends AbstractMojo {
         }
     }
 
-    private File generateEjb() throws MojoExecutionException {
-        File jarFile = EjbHelper.getJarFile(outputDirectory, jarName, getClassifier());
-
+    private void generateEjb(File jarFile) throws MojoExecutionException {
         getLog().info("Building EJB " + jarName + " with EJB version " + ejbVersion);
 
         MavenArchiver archiver = new MavenArchiver();
@@ -364,6 +371,7 @@ public class EjbMojo extends AbstractMojo {
 
         checkEJBVersionCompliance(deploymentDescriptor);
 
+        Path filteredDescriptor = null;
         try {
             List<String> defaultExcludes = Collections.singletonList("**/package.html");
 
@@ -388,10 +396,13 @@ public class EjbMojo extends AbstractMojo {
             // FIXME: We should be able to filter more than just the deployment descriptor?
             if (deploymentDescriptor.exists()) {
                 // EJB-34 Filter ejb-jar.xml
+                File archiveDescriptor = deploymentDescriptor;
                 if (filterDeploymentDescriptor) {
-                    filterDeploymentDescriptor(deploymentDescriptor);
+                    filteredDescriptor = Files.createTempFile("maven-ejb-descriptor-", ".xml");
+                    archiveDescriptor = filteredDescriptor.toFile();
+                    filterDeploymentDescriptor(deploymentDescriptor, archiveDescriptor);
                 }
-                archiver.getArchiver().addFile(deploymentDescriptor, DEFAULT_EJBJAR);
+                archiver.getArchiver().addFile(archiveDescriptor, DEFAULT_EJBJAR);
             }
 
             // create archive
@@ -401,14 +412,18 @@ public class EjbMojo extends AbstractMojo {
         } catch (MavenFilteringException e) {
             throw new MojoExecutionException(
                     "There was a problem filtering the deployment descriptor: " + e.getMessage(), e);
+        } finally {
+            if (filteredDescriptor != null) {
+                try {
+                    Files.deleteIfExists(filteredDescriptor);
+                } catch (IOException e) {
+                    getLog().debug("Could not remove the temporary deployment descriptor " + filteredDescriptor, e);
+                }
+            }
         }
-
-        return jarFile;
     }
 
-    private File generateEjbClient() throws MojoExecutionException {
-        File clientJarFile = EjbHelper.getJarFile(outputDirectory, jarName, getClientClassifier());
-
+    private void generateEjbClient(File clientJarFile) throws MojoExecutionException {
         getLog().info("Building EJB client " + clientJarFile.getPath());
 
         MavenArchiver clientArchiver = new MavenArchiver();
@@ -438,8 +453,6 @@ public class EjbMojo extends AbstractMojo {
             throw new MojoExecutionException(
                     "There was a problem creating the EJB client archive: " + e.getMessage(), e);
         }
-
-        return clientJarFile;
     }
 
     static void validateEjbVersion(String ejbVersion) throws MojoExecutionException {
@@ -457,29 +470,21 @@ public class EjbMojo extends AbstractMojo {
         }
     }
 
-    private void filterDeploymentDescriptor(File deploymentDescriptor) throws MavenFilteringException, IOException {
+    private void filterDeploymentDescriptor(File deploymentDescriptor, File filteredDescriptor)
+            throws MavenFilteringException, IOException {
         getLog().debug("Filtering deployment descriptor.");
         MavenResourcesExecution mavenResourcesExecution = new MavenResourcesExecution();
         mavenResourcesExecution.setEscapeString(escapeString);
         List<FilterWrapper> filterWrappers = mavenFileFilter.getDefaultFilterWrappers(
                 project, filters, escapeBackslashesInFilePath, this.session, mavenResourcesExecution);
 
-        // Create a temporary file that we can copy-and-filter
-        File unfilteredDeploymentDescriptor = new File(sourceDirectory, ejbJar + ".unfiltered");
-        Files.copy(
-                deploymentDescriptor.toPath(),
-                unfilteredDeploymentDescriptor.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.COPY_ATTRIBUTES);
         mavenFileFilter.copyFile(
-                unfilteredDeploymentDescriptor,
                 deploymentDescriptor,
+                filteredDescriptor,
                 true,
                 filterWrappers,
-                getEncoding(unfilteredDeploymentDescriptor),
+                getEncoding(deploymentDescriptor),
                 ChangeDetection.CONTENT);
-        // Remove the temporary file
-        Files.deleteIfExists(unfilteredDeploymentDescriptor.toPath());
     }
 
     /**
