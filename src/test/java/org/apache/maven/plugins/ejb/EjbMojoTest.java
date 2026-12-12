@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.apache.maven.api.plugin.testing.MojoExtension.setVariableValueToObject;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -504,17 +505,6 @@ class EjbMojoTest {
         }
     }
 
-    void testClientDescriptor(EjbMojo mojo) throws Exception {
-        MavenProjectResourcesStub project = createTestProject("review-client-descriptor");
-        lookupMojoWithDefaultSettings(mojo, project);
-        setupDefaultProject(project);
-        setVariableValueToObject(mojo, "generateClient", true);
-        mojo.execute();
-        try (JarFile jar = new JarFile(new File(project.getBuild().getDirectory(), "testJar-client.jar"))) {
-            assertNull(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR), "Client includes deployment descriptor");
-        }
-    }
-
     /**
      * Tests if the jar is created under EJB version 3.0 with deployment descriptor present.
      *
@@ -608,6 +598,31 @@ class EjbMojoTest {
         // this will automatically create the isolated
         // test environment
         return new MavenProjectResourcesStub(testName);
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testExistingArtifactOverwritten(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-existing-artifact");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        File artifact = new File(project.getBuild().getDirectory(), "testJar.jar");
+        byte[] original = {1, 2, 3};
+        Files.write(artifact.toPath(), original);
+        project.getArtifact().setFile(artifact);
+        assertThrows(MojoExecutionException.class, mojo::execute);
+        assertArrayEquals(original, Files.readAllBytes(artifact.toPath()));
+    }
+
+    void testClientDescriptor(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-client-descriptor");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+        mojo.execute();
+        try (JarFile jar = new JarFile(new File(project.getBuild().getDirectory(), "testJar-client.jar"))) {
+            assertNull(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR), "Client includes deployment descriptor");
+        }
     }
 
     protected void setupDefaultProject(final MavenProjectResourcesStub project) throws Exception {
