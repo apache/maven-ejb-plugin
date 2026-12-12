@@ -23,7 +23,7 @@ import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -370,6 +370,7 @@ public class EjbMojo extends AbstractMojo {
 
         checkEJBVersionCompliance(deploymentDescriptor);
 
+        Path filteredDescriptor = null;
         try {
             List<String> defaultExcludes = Arrays.asList(ejbJar, "**/package.html");
 
@@ -384,10 +385,13 @@ public class EjbMojo extends AbstractMojo {
             // FIXME: We should be able to filter more than just the deployment descriptor?
             if (deploymentDescriptor.exists()) {
                 // EJB-34 Filter ejb-jar.xml
+                File archiveDescriptor = deploymentDescriptor;
                 if (filterDeploymentDescriptor) {
-                    filterDeploymentDescriptor(deploymentDescriptor);
+                    filteredDescriptor = Files.createTempFile("maven-ejb-descriptor-", ".xml");
+                    archiveDescriptor = filteredDescriptor.toFile();
+                    filterDeploymentDescriptor(deploymentDescriptor, archiveDescriptor);
                 }
-                archiver.getArchiver().addFile(deploymentDescriptor, ejbJar);
+                archiver.getArchiver().addFile(archiveDescriptor, ejbJar);
             }
 
             // create archive
@@ -397,6 +401,14 @@ public class EjbMojo extends AbstractMojo {
         } catch (MavenFilteringException e) {
             throw new MojoExecutionException(
                     "There was a problem filtering the deployment descriptor: " + e.getMessage(), e);
+        } finally {
+            if (filteredDescriptor != null) {
+                try {
+                    Files.deleteIfExists(filteredDescriptor);
+                } catch (IOException e) {
+                    getLog().debug("Could not remove the temporary deployment descriptor " + filteredDescriptor, e);
+                }
+            }
         }
     }
 
@@ -447,29 +459,21 @@ public class EjbMojo extends AbstractMojo {
         }
     }
 
-    private void filterDeploymentDescriptor(File deploymentDescriptor) throws MavenFilteringException, IOException {
+    private void filterDeploymentDescriptor(File deploymentDescriptor, File filteredDescriptor)
+            throws MavenFilteringException, IOException {
         getLog().debug("Filtering deployment descriptor.");
         MavenResourcesExecution mavenResourcesExecution = new MavenResourcesExecution();
         mavenResourcesExecution.setEscapeString(escapeString);
         List<FilterWrapper> filterWrappers = mavenFileFilter.getDefaultFilterWrappers(
                 project, filters, escapeBackslashesInFilePath, this.session, mavenResourcesExecution);
 
-        // Create a temporary file that we can copy-and-filter
-        File unfilteredDeploymentDescriptor = new File(sourceDirectory, ejbJar + ".unfiltered");
-        Files.copy(
-                deploymentDescriptor.toPath(),
-                unfilteredDeploymentDescriptor.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.COPY_ATTRIBUTES);
         mavenFileFilter.copyFile(
-                unfilteredDeploymentDescriptor,
                 deploymentDescriptor,
+                filteredDescriptor,
                 true,
                 filterWrappers,
-                getEncoding(unfilteredDeploymentDescriptor),
+                getEncoding(deploymentDescriptor),
                 ChangeDetection.CONTENT);
-        // Remove the temporary file
-        Files.deleteIfExists(unfilteredDeploymentDescriptor.toPath());
     }
 
     /**

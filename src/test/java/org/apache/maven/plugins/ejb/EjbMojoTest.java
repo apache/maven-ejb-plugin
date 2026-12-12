@@ -20,8 +20,10 @@ package org.apache.maven.plugins.ejb;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.jar.JarFile;
@@ -529,6 +531,21 @@ class EjbMojoTest {
         mojo.execute();
 
         assertJarCreation(project, true, false);
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testFilteringMutatesInput(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("review-filter");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        Path descriptor = Paths.get(project.getBuild().getOutputDirectory(), "META-INF/ejb-jar.xml");
+        String original = "<ejb-jar><description>@reviewValue@</description></ejb-jar>";
+        Files.write(descriptor, original.getBytes(StandardCharsets.UTF_8));
+        project.getProperties().setProperty("reviewValue", "first");
+        setVariableValueToObject(mojo, "filterDeploymentDescriptor", true);
+        mojo.execute();
+        assertEquals(original, new String(Files.readAllBytes(descriptor), StandardCharsets.UTF_8));
     }
 
     /**
