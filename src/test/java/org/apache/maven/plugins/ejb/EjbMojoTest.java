@@ -171,7 +171,7 @@ class EjbMojoTest {
         setVariableValueToObject(mojo, "generateClient", true);
 
         assertThrows(MojoExecutionException.class, mojo::execute);
-        assertFalse(new File(project.getBuild().getDirectory(), DEFAULT_JAR_NAME + "-client.jar").exists());
+        assertFalse(Files.exists(Paths.get(project.getBuild().getDirectory(), DEFAULT_JAR_NAME + "-client.jar")));
     }
 
     /**
@@ -748,10 +748,10 @@ class EjbMojoTest {
                     project.getBuild().getDirectory() + "/" + DEFAULT_JAR_NAME + "-" + classifier + "-client.jar";
         }
 
-        assertEquals(ejbJarCreated, new File(checkedJarFile).exists(), "Invalid value for ejb-jar creation");
+        assertEquals(ejbJarCreated, Files.exists(Paths.get(checkedJarFile)), "Invalid value for ejb-jar creation");
         assertEquals(
                 ejbClientJarCreated,
-                new File(checkedClientJarFile).exists(),
+                Files.exists(Paths.get(checkedClientJarFile)),
                 "Invalid value for ejb-jar client creation");
     }
 

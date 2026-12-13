@@ -58,7 +58,7 @@ public class MavenProjectBasicStub extends MavenProject {
         // set isolated root directory
         testRootDir = PlexusExtension.getBasedir() + "/target/test-classes/unit/test-dir/" + identifier;
 
-        if (!new File(testRootDir).exists()) {
+        if (!Files.exists(Paths.get(testRootDir))) {
             Files.createDirectories(Paths.get(testRootDir));
         }
 
