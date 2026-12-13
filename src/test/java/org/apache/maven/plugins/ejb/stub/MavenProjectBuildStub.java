@@ -19,8 +19,8 @@
 package org.apache.maven.plugins.ejb.stub;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -145,11 +145,11 @@ public class MavenProjectBuildStub extends MavenProjectBasicStub {
         // populate dummy resources and dummy test resources
 
         // setup src dir
-        if (!new File(resourcesDirectory).exists()) {
+        if (!Files.exists(Paths.get(resourcesDirectory))) {
             Files.createDirectories(Paths.get(resourcesDirectory));
         }
 
-        if (!new File(testResourcesDirectory).exists()) {
+        if (!Files.exists(Paths.get(testResourcesDirectory))) {
             Files.createDirectories(Paths.get(testResourcesDirectory));
         }
 
@@ -158,11 +158,11 @@ public class MavenProjectBuildStub extends MavenProjectBasicStub {
         setupRootFiles();
 
         // setup target dir
-        if (!new File(outputDirectory).exists()) {
+        if (!Files.exists(Paths.get(outputDirectory))) {
             Files.createDirectories(Paths.get(outputDirectory));
         }
 
-        if (!new File(testOutputDirectory).exists()) {
+        if (!Files.exists(Paths.get(testOutputDirectory))) {
             Files.createDirectories(Paths.get(testOutputDirectory));
         }
 
@@ -254,12 +254,12 @@ public class MavenProjectBuildStub extends MavenProjectBasicStub {
     }
 
     private void populateFile(File file) {
-        FileOutputStream outputStream;
+        OutputStream outputStream;
         String data = dataMap.get(file.getName());
 
         if ((data != null) && file.exists()) {
             try {
-                outputStream = new FileOutputStream(file);
+                outputStream = Files.newOutputStream(file.toPath());
                 outputStream.write(data.getBytes());
                 outputStream.flush();
                 outputStream.close();
