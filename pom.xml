@@ -66,6 +66,8 @@ under the License.
     <mavenArchiverVersion>3.7.0</mavenArchiverVersion>
     <!-- mavenFilteringVersion is also used by site -->
     <mavenFilteringVersion>3.5.1</mavenFilteringVersion>
+    <!-- each IT forks its own Maven; override with -Dinvoker.parallelThreads=N -->
+    <invoker.parallelThreads>0.75C</invoker.parallelThreads>
   </properties>
 
   <dependencies>
@@ -187,6 +189,7 @@ under the License.
               <groupId>org.apache.maven.plugins</groupId>
               <artifactId>maven-invoker-plugin</artifactId>
               <configuration>
+                <mavenOpts>-XX:TieredStopAtLevel=1 -XX:+UseSerialGC</mavenOpts>
                 <projectsDirectory>src/it</projectsDirectory>
                 <setupIncludes>
                   <setupInclude>setup/pom.xml</setupInclude>
