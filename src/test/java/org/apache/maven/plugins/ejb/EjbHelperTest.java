@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EjbHelperTest {
@@ -71,6 +72,16 @@ class EjbHelperTest {
     @Test
     void getJarFileNameShouldReturnFileNameWithoutClassifier() {
         assertEquals(new File("base/test.jar"), EjbHelper.getJarFile(new File("base"), "test", null));
+    }
+
+    @Test
+    void getJarFileShouldRejectNullBasedir() {
+        assertThrows(IllegalArgumentException.class, () -> EjbHelper.getJarFile(null, "test", null));
+    }
+
+    @Test
+    void getJarFileShouldRejectNullFinalName() {
+        assertThrows(IllegalArgumentException.class, () -> EjbHelper.getJarFile(new File("base"), null, null));
     }
 
     @Test

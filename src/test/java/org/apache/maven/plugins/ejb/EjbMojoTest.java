@@ -26,6 +26,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.jar.JarEntry;
@@ -34,6 +38,7 @@ import java.util.jar.JarFile;
 import org.apache.maven.api.plugin.testing.Basedir;
 import org.apache.maven.api.plugin.testing.InjectMojo;
 import org.apache.maven.api.plugin.testing.MojoTest;
+import org.apache.maven.artifact.Artifact;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.ejb.stub.MavenProjectResourcesStub;
 import org.apache.maven.plugins.ejb.utils.JarContentChecker;
@@ -606,6 +611,247 @@ class EjbMojoTest {
         setVariableValueToObject(mojo, "filterDeploymentDescriptor", true);
         mojo.execute();
         assertEquals(original, new String(Files.readAllBytes(descriptor), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testAttachesOnlyClientWhenNoClassifierIsSet(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("attach-client");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+
+        mojo.execute();
+
+        File buildDirectory = new File(project.getBuild().getDirectory());
+        assertEquals(
+                new File(buildDirectory, "testJar.jar"), project.getArtifact().getFile());
+        assertEquals(1, project.getAttachedArtifacts().size());
+        assertAttachedArtifact(
+                project.getAttachedArtifacts().get(0),
+                "ejb-client",
+                "client",
+                new File(buildDirectory, "testJar-client.jar"));
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testAttachesEjbAndClientWhenClassifiersAreSet(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("attach-classified");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+        setVariableValueToObject(mojo, "classifier", "special");
+        setVariableValueToObject(mojo, "clientClassifier", "special-client");
+
+        mojo.execute();
+
+        File buildDirectory = new File(project.getBuild().getDirectory());
+        assertNull(project.getArtifact().getFile());
+        assertEquals(2, project.getAttachedArtifacts().size());
+        assertAttachedArtifact(
+                project.getAttachedArtifacts().get(0),
+                "ejb",
+                "special",
+                new File(buildDirectory, "testJar-special.jar"));
+        assertAttachedArtifact(
+                project.getAttachedArtifacts().get(1),
+                "ejb-client",
+                "special-client",
+                new File(buildDirectory, "testJar-special-client.jar"));
+    }
+
+    private static void assertAttachedArtifact(Artifact artifact, String type, String classifier, File file) {
+        assertEquals(type, artifact.getType());
+        assertEquals(classifier, artifact.getClassifier());
+        assertEquals(file, artifact.getFile());
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testRejectsInvalidClassifier(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("invalid-classifier");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "classifier", "-invalid");
+
+        MojoExecutionException exception = assertThrows(MojoExecutionException.class, mojo::execute);
+
+        assertEquals("The given classifier '-invalid' is not valid.", exception.getMessage());
+        assertTrue(project.getAttachedArtifacts().isEmpty());
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testRejectsInvalidClientClassifier(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("invalid-client-classifier");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+        setVariableValueToObject(mojo, "clientClassifier", "-invalid");
+
+        MojoExecutionException exception = assertThrows(MojoExecutionException.class, mojo::execute);
+
+        assertEquals("The given client classifier '-invalid' is not valid.", exception.getMessage());
+        assertTrue(project.getAttachedArtifacts().isEmpty());
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testFiltersDescriptorWithFilterFile(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createFilteringProject(mojo, "filter-file", "${fromFilterFile}");
+        Path filter = tempDir.resolve("filter.properties");
+        Files.write(filter, "fromFilterFile=filtered".getBytes(StandardCharsets.UTF_8));
+        setVariableValueToObject(mojo, "filters", Collections.singletonList(filter.toString()));
+
+        mojo.execute();
+
+        assertEquals("filtered", readDescriptor(project));
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testEscapeStringPreventsFiltering(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createFilteringProject(mojo, "filter-escape", "\\${key} ${key}");
+        project.getProperties().setProperty("key", "value");
+        setVariableValueToObject(mojo, "escapeString", "\\");
+
+        mojo.execute();
+
+        assertEquals("${key} value", readDescriptor(project));
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testEscapesBackslashesInFilePath(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createFilteringProject(mojo, "filter-backslashes", "${path}");
+        project.getProperties().setProperty("path", "c:\\foo\\bar");
+        setVariableValueToObject(mojo, "escapeBackslashesInFilePath", true);
+
+        mojo.execute();
+
+        assertEquals("c:\\\\foo\\\\bar", readDescriptor(project));
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testKeepsBackslashesInFilePathByDefault(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createFilteringProject(mojo, "filter-no-backslashes", "${path}");
+        project.getProperties().setProperty("path", "c:\\foo\\bar");
+
+        mojo.execute();
+
+        assertEquals("c:\\foo\\bar", readDescriptor(project));
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testFailsWhenFilterFileIsMissing(EjbMojo mojo) throws Exception {
+        createFilteringProject(mojo, "filter-missing", "${key}");
+        setVariableValueToObject(
+                mojo,
+                "filters",
+                Collections.singletonList(tempDir.resolve("missing.properties").toString()));
+
+        MojoExecutionException exception = assertThrows(MojoExecutionException.class, mojo::execute);
+
+        assertTrue(
+                exception.getMessage().startsWith("There was a problem filtering the deployment descriptor: "),
+                exception.getMessage());
+    }
+
+    private MavenProjectResourcesStub createFilteringProject(EjbMojo mojo, String name, String descriptor)
+            throws Exception {
+        MavenProjectResourcesStub project = createTestProject(name);
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        Files.write(
+                Paths.get(project.getBuild().getOutputDirectory(), EjbMojo.DEFAULT_EJBJAR),
+                descriptor.getBytes(StandardCharsets.UTF_8));
+        setVariableValueToObject(mojo, "filterDeploymentDescriptor", true);
+        return project;
+    }
+
+    private static String readDescriptor(MavenProject project) throws IOException {
+        try (JarFile jar = new JarFile(project.getArtifact().getFile());
+                BufferedReader reader = new BufferedReader(new InputStreamReader(
+                        jar.getInputStream(jar.getJarEntry(EjbMojo.DEFAULT_EJBJAR)), StandardCharsets.UTF_8))) {
+            return reader.readLine();
+        }
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testExcludesPackageHtmlByDefault(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("package-html");
+        lookupMojoWithDefaultSettings(mojo, project);
+        project.addFile("org/sample/ejb/package.html", MavenProjectResourcesStub.OUTPUT_FILE);
+        project.addFile("org/sample/ejb/App.class", MavenProjectResourcesStub.OUTPUT_FILE);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+
+        mojo.execute();
+
+        for (String name : new String[] {"testJar.jar", "testJar-client.jar"}) {
+            try (JarFile jar = new JarFile(new File(project.getBuild().getDirectory(), name))) {
+                assertNotNull(jar.getEntry("org/sample/ejb/App.class"), name);
+                assertNull(jar.getEntry("org/sample/ejb/package.html"), name);
+            }
+        }
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testUsesOutputTimestampForAllEntries(EjbMojo mojo) throws Exception {
+        MavenProjectResourcesStub project = createTestProject("output-timestamp");
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+        setVariableValueToObject(mojo, "outputTimestamp", "2020-05-01T12:12:12Z");
+
+        mojo.execute();
+
+        // ZIP entries store a local time without a time zone
+        LocalDateTime expected = LocalDateTime.of(2020, 5, 1, 12, 12, 12);
+        for (String name : new String[] {"testJar.jar", "testJar-client.jar"}) {
+            try (JarFile jar = new JarFile(new File(project.getBuild().getDirectory(), name))) {
+                for (JarEntry entry : Collections.list(jar.entries())) {
+                    LocalDateTime actual =
+                            LocalDateTime.ofInstant(Instant.ofEpochMilli(entry.getTime()), ZoneId.systemDefault());
+                    assertEquals(expected, actual, name + ": " + entry.getName());
+                }
+            }
+        }
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testFailsWhenEjbArchiveCannotBeWritten(EjbMojo mojo) throws Exception {
+        assertArchiveFailure(mojo, "ejb-not-writable", "testJar.jar", "There was a problem creating the EJB archive: ");
+    }
+
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
+    void testFailsWhenClientArchiveCannotBeWritten(EjbMojo mojo) throws Exception {
+        assertArchiveFailure(
+                mojo,
+                "client-not-writable",
+                "testJar-client.jar",
+                "There was a problem creating the EJB client archive: ");
+    }
+
+    private void assertArchiveFailure(EjbMojo mojo, String projectName, String jarName, String expectedMessage)
+            throws Exception {
+        MavenProjectResourcesStub project = createTestProject(projectName);
+        lookupMojoWithDefaultSettings(mojo, project);
+        setupDefaultProject(project);
+        setVariableValueToObject(mojo, "generateClient", true);
+        // a directory in place of the JAR makes the archiver fail
+        Files.createDirectories(Paths.get(project.getBuild().getDirectory(), jarName));
+
+        MojoExecutionException exception = assertThrows(MojoExecutionException.class, mojo::execute);
+
+        assertTrue(exception.getMessage().startsWith(expectedMessage), exception.getMessage());
     }
 
     /**

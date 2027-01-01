@@ -25,12 +25,27 @@ assert jarFile.isFile()
 
 JarFile jar = new JarFile(jarFile)
 
-String[] includedEntries = ["META-INF/ejb-jar.xml", "org/apache/maven/it0017/Person.class",]
+String[] includedEntries = ["META-INF/ejb-jar.xml", "org/apache/maven/it0017/Person.class",
+    "org/apache/maven/it0017/Greeter.class", "org/apache/maven/it0017/GreeterBean.class"]
 for (String included : includedEntries) {
     System.out.println("Checking for existence of " + included)
     assert jar.getEntry(included) != null : "Missing " + included
 }
 
 jar.close()
+
+File clientJarFile = new File(basedir, "target/maven-it-it0017-1.0-client.jar")
+System.out.println("Checking for existence of " + clientJarFile)
+assert clientJarFile.isFile()
+
+JarFile clientJar = new JarFile(clientJarFile)
+
+assert clientJar.getEntry("org/apache/maven/it0017/Greeter.class") != null : "Missing interface in client JAR"
+for (String excluded : ["META-INF/ejb-jar.xml", "org/apache/maven/it0017/GreeterBean.class"]) {
+    System.out.println("Checking for absence of " + excluded)
+    assert clientJar.getEntry(excluded) == null : "Unexpected " + excluded + " in client JAR"
+}
+
+clientJar.close()
 
 return true
