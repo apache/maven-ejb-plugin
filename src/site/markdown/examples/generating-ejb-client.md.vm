@@ -65,6 +65,7 @@ You can customize the content of the ejb-client archive with includes and exclud
 - `**/*CMP.class`
 - `**/*Session.class`
 - `**/package.html`
+- `META-INF/ejb-jar.xml`
 
 To customize the default excludes, use the `clientExcludes` and `clientIncludes` elements:
 
@@ -104,3 +105,6 @@ To customize the default excludes, use the `clientExcludes` and `clientIncludes`
 ```
 
 **Note:** When you mix includes and excludes, the excludes have higher priority.
+
+**Note:** Configuring `clientExcludes` replaces the default exclusions, it does not extend them. Repeat the default
+exclusions you want to keep, for example `META-INF/ejb-jar.xml`. Otherwise these files are added to the client JAR.
