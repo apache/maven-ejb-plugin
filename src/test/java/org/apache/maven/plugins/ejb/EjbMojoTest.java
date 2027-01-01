@@ -343,11 +343,13 @@ class EjbMojoTest {
                 project,
                 new String[] {
                     "META-INF/MANIFEST.MF",
+                    // custom excludes replace the default ones, which contain the deployment descriptor
+                    "META-INF/ejb-jar.xml",
                     "META-INF/maven/org.apache.maven.test/maven-test-plugin/pom.xml",
                     "META-INF/maven/org.apache.maven.test/maven-test-plugin/pom.properties",
                     "org/sample/ejb/AppInclude.class"
                 },
-                new String[] {"META-INF/ejb-jar.xml", "org/sample/ejb/AppExclude.class"});
+                new String[] {"org/sample/ejb/AppExclude.class"});
     }
 
     /**
@@ -385,11 +387,13 @@ class EjbMojoTest {
                 project,
                 new String[] {
                     "META-INF/MANIFEST.MF",
+                    // the deployment descriptor is always added to the main jar
+                    "META-INF/ejb-jar.xml",
                     "META-INF/maven/org.apache.maven.test/maven-test-plugin/pom.xml",
                     "META-INF/maven/org.apache.maven.test/maven-test-plugin/pom.properties",
                     "org/sample/ejb/AppInclude.class"
                 },
-                new String[] {"META-INF/ejb-jar.xml", "org/sample/ejb/AppExclude.class"});
+                new String[] {"org/sample/ejb/AppExclude.class"});
     }
 
     /**
@@ -473,11 +477,13 @@ class EjbMojoTest {
                 project,
                 new String[] {
                     "META-INF/MANIFEST.MF",
+                    // custom excludes replace the default ones, which contain the deployment descriptor
+                    "META-INF/ejb-jar.xml",
                     "META-INF/maven/org.apache.maven.test/maven-test-plugin/pom.xml",
                     "META-INF/maven/org.apache.maven.test/maven-test-plugin/pom.properties",
                     "org/sample/ejb2/AppTwo.class"
                 },
-                new String[] {"META-INF/ejb-jar.xml", "org/sample/ejb/AppOne.class", "org/sample/ejb"});
+                new String[] {"org/sample/ejb/AppOne.class", "org/sample/ejb"});
     }
 
     /**
@@ -688,6 +694,8 @@ class EjbMojoTest {
         assertArrayEquals(original, Files.readAllBytes(artifact.toPath()));
     }
 
+    @Test
+    @InjectMojo(goal = "ejb", pom = "plugin-config.xml")
     void testClientDescriptor(EjbMojo mojo) throws Exception {
         MavenProjectResourcesStub project = createTestProject("review-client-descriptor");
         lookupMojoWithDefaultSettings(mojo, project);
@@ -776,11 +784,12 @@ class EjbMojoTest {
             assertTrue(inclusionChecker.isOK(new JarFile(checkedJarFile)));
         }
         if (unexpectedFiles != null) {
-            final JarContentChecker exclusionChecker = new JarContentChecker();
-            for (String unexpectedFile : unexpectedFiles) {
-                exclusionChecker.addFile(new File(unexpectedFile));
+            // each entry has to be absent, no matter if it is a file or a directory
+            try (JarFile jar = new JarFile(checkedJarFile)) {
+                for (String unexpectedFile : unexpectedFiles) {
+                    assertNull(jar.getEntry(unexpectedFile), "Unexpected entry in " + fileName + ": " + unexpectedFile);
+                }
             }
-            assertFalse(exclusionChecker.isOK(new JarFile(checkedJarFile)));
         }
     }
 
